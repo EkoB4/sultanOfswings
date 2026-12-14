@@ -3,7 +3,8 @@
 
 **BIRI**, deprem ve acil durum anlarında karmaşık çevre sinyallerini, sensör verilerini ve saha ihbarlarını anlamlandırarak kullanıcının yanında duran **bireysel kriz ve karar destek asistanıdır**. Amacı; bilgi kirliliği ve panik ortamında kullanıcıya mevcut riski net bir skorla özetlemek, adım adım uygulanabilir güvenlik aksiyonları sunmak ve anlık durum değişikliklerine göre rehberlik etmektir.
 
-<img width="1728" height="2304" alt="Gemini_Generated_Image_spvw3fspvw3fspvw" src="https://github.com/user-attachments/assets/ed9a3d5d-2014-45c1-912b-d31c1930a728" />
+
+<img width="640" height="360" alt="Gemini_Generated_Gif_zaybrkzaybrkzayb" src="https://github.com/user-attachments/assets/54a05f95-f170-4afb-b8e8-c899ba552dc8" />
 
 
 ## Neden BIRI?
