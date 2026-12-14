@@ -1,0 +1,879 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kriz Yönetimi Komuta Merkezi</title>
+  <style>
+    :root {
+      --abyss: #0d1b2a;
+      --navy: #1b263b;
+      --slate: #415a77;
+      --steel: #778da9;
+      --parchment: #e0e1dd;
+      --ink: #e0e1dd;
+      --ink-dark: #0d1b2a;
+      --critical: #c83e37;
+      --critical-deep: #5a1614;
+      --critical-mid: #8b231e;
+      --critical-soft: #e5736c;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", sans-serif;
+      background: linear-gradient(155deg, var(--abyss) 0%, var(--navy) 60%, #142033 100%);
+      color: var(--ink);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow-x: hidden;
+      position: relative;
+      transition: background 0.45s ease, color 0.35s ease;
+    }
+
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      background-image:
+        linear-gradient(to right, rgba(119, 141, 169, 0.06) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(119, 141, 169, 0.06) 1px, transparent 1px);
+      background-size: 38px 38px;
+      animation: gridDrift 26s linear infinite;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    body::after {
+      content: "";
+      position: fixed;
+      top: -160px;
+      right: -120px;
+      width: 540px;
+      height: 540px;
+      background: radial-gradient(circle, rgba(65, 90, 119, 0.28), transparent 70%);
+      animation: ambientFloat 9s ease-in-out infinite alternate;
+      pointer-events: none;
+      z-index: 0;
+      transition: background 0.45s ease;
+    }
+
+    body.emergency-theme {
+      background: linear-gradient(155deg, #240909 0%, var(--critical-deep) 58%, #3b100e 100%);
+      color: var(--parchment);
+    }
+
+    body.emergency-theme::before {
+      background-image:
+        linear-gradient(to right, rgba(229, 115, 108, 0.08) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(229, 115, 108, 0.08) 1px, transparent 1px);
+    }
+
+    body.emergency-theme::after {
+      background: radial-gradient(circle, rgba(200, 62, 55, 0.34), transparent 70%);
+    }
+
+    body.emergency-theme header {
+      background: rgba(58, 17, 15, 0.92);
+      border-bottom-color: var(--critical);
+    }
+
+    body.emergency-theme .card {
+      background: rgba(66, 18, 16, 0.84);
+      border-color: rgba(229, 115, 108, 0.38);
+      box-shadow: 0 12px 28px rgba(20, 4, 4, 0.45);
+    }
+
+    body.emergency-theme .card-title {
+      color: var(--critical-soft);
+    }
+
+    body.emergency-theme .btn {
+      background: linear-gradient(180deg, var(--critical-mid) 0%, #5c1613 100%);
+      border-color: rgba(229, 115, 108, 0.45);
+      color: var(--parchment);
+    }
+
+    body.emergency-theme .btn:hover:not(:disabled) {
+      background: linear-gradient(180deg, var(--critical) 0%, var(--critical-mid) 100%);
+      border-color: var(--critical-soft);
+    }
+
+    body.emergency-theme .btn.active {
+      background: linear-gradient(180deg, var(--critical) 0%, #9e2923 100%);
+      color: var(--parchment);
+      border-color: var(--parchment);
+    }
+
+    body.emergency-theme .btn.primary {
+      background: linear-gradient(180deg, #d94840 0%, var(--critical) 100%);
+      border-color: var(--critical-soft);
+      color: var(--parchment);
+    }
+
+    body.emergency-theme .box,
+    body.emergency-theme .msg.bot {
+      background: rgba(34, 9, 8, 0.72);
+      border-color: rgba(229, 115, 108, 0.32);
+      color: var(--parchment);
+    }
+
+    body.emergency-theme .alert-item {
+      background: rgba(200, 62, 55, 0.18);
+      border-color: rgba(229, 115, 108, 0.36);
+      border-left-color: var(--critical);
+      color: var(--parchment);
+    }
+
+    body.emergency-theme .alert-item small {
+      color: var(--critical-soft);
+    }
+
+    body.emergency-theme .tag {
+      background: var(--critical);
+      border-color: var(--critical-soft);
+      color: var(--parchment);
+    }
+
+    body.emergency-theme input[type="text"] {
+      background: rgba(34, 9, 8, 0.78);
+      border-color: rgba(229, 115, 108, 0.4);
+      color: var(--parchment);
+    }
+
+    body.emergency-theme input[type="text"]:focus {
+      background: rgba(48, 12, 11, 0.95);
+      border-color: var(--critical-soft);
+      box-shadow: 0 0 0 3px rgba(200, 62, 55, 0.25);
+    }
+
+    @keyframes gridDrift {
+      0% { transform: translate(0, 0); }
+      100% { transform: translate(38px, 38px); }
+    }
+
+    @keyframes ambientFloat {
+      0% { transform: translate(0, 0) scale(0.96); }
+      100% { transform: translate(-28px, 24px) scale(1.05); }
+    }
+
+    @keyframes slideInUp {
+      from {
+        opacity: 0;
+        transform: translateY(10px) scale(0.985);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+
+    @keyframes flashCard {
+      0% { box-shadow: 0 0 0 0 rgba(119, 141, 169, 0.55); border-color: var(--steel); }
+      100% { box-shadow: 0 0 0 14px rgba(119, 141, 169, 0); border-color: rgba(119, 141, 169, 0.28); }
+    }
+
+    @keyframes pulseDanger {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(200, 62, 55, 0.45); }
+      50% { box-shadow: 0 0 0 10px rgba(200, 62, 55, 0); }
+    }
+
+    @keyframes fillSweep {
+      0% { width: 0%; opacity: 0.7; }
+      50% { width: 100%; opacity: 1; }
+      100% { width: 100%; opacity: 0.65; }
+    }
+
+    header, main { position: relative; z-index: 1; }
+
+    header {
+      padding: 15px 24px;
+      background: rgba(13, 27, 42, 0.9);
+      backdrop-filter: blur(12px);
+      color: var(--parchment);
+      border-bottom: 1px solid rgba(119, 141, 169, 0.28);
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.28);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      transition: background 0.4s ease, border-color 0.4s ease;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: 340px 1.2fr 1fr;
+      gap: 16px;
+      padding: 18px 24px;
+      flex: 1;
+    }
+
+    @media (max-width: 1120px) { .grid { grid-template-columns: 1fr; } }
+
+    .right-col {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .card {
+      background: rgba(27, 38, 59, 0.84);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(119, 141, 169, 0.26);
+      border-radius: 16px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 13px;
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.24);
+      transition: transform 0.2s ease, border-color 0.35s ease, box-shadow 0.35s ease, background 0.4s ease, opacity 0.3s ease;
+    }
+
+    .card.flash {
+      animation: flashCard 0.85s ease;
+    }
+
+    .card.critical-glow {
+      border-color: var(--critical);
+      animation: pulseDanger 2.2s infinite;
+    }
+
+    #chatCard {
+      position: relative;
+      overflow: hidden;
+      flex: 1;
+    }
+
+    #chatCard .chat-fill-bar {
+      position: absolute;
+      top: 0;
+      left: 0;
+      height: 4px;
+      width: 0%;
+      background: linear-gradient(90deg, var(--steel), var(--parchment));
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    body.emergency-theme #chatCard .chat-fill-bar {
+      background: linear-gradient(90deg, var(--critical), var(--critical-soft));
+    }
+
+    #chatCard.loading {
+      opacity: 0.5;
+    }
+
+    #chatCard.loading .chat-fill-bar {
+      opacity: 1;
+      animation: fillSweep 1.35s ease-in-out infinite;
+    }
+
+    .card-title {
+      font-size: 0.76rem;
+      text-transform: uppercase;
+      letter-spacing: 0.9px;
+      color: var(--steel);
+      font-weight: 700;
+      transition: color 0.35s ease;
+    }
+
+    .btn {
+      width: 100%;
+      padding: 12px 15px;
+      border-radius: 12px;
+      border: 1.5px solid var(--steel);
+      background: linear-gradient(180deg, var(--slate) 0%, var(--navy) 100%);
+      color: var(--parchment);
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+      text-align: left;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.22);
+      transition: transform 0.16s ease, background 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease, color 0.25s ease;
+    }
+
+    .btn span:last-child {
+      font-size: 0.75rem;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: rgba(224, 225, 221, 0.14);
+      color: var(--parchment);
+      border: 1px solid rgba(224, 225, 221, 0.25);
+      white-space: nowrap;
+    }
+
+    .btn:hover:not(:disabled) {
+      transform: translateY(-2px);
+      background: linear-gradient(180deg, #527094 0%, var(--slate) 100%);
+      border-color: var(--parchment);
+      box-shadow: 0 8px 18px rgba(0, 0, 0, 0.32);
+    }
+
+    .btn:active:not(:disabled) {
+      transform: translateY(0) scale(0.985);
+    }
+
+    .btn:disabled { opacity: 0.6; cursor: not-allowed; }
+
+    .btn.active {
+      background: linear-gradient(180deg, var(--steel) 0%, #5c7696 100%);
+      color: var(--ink-dark);
+      border-color: var(--parchment);
+      box-shadow: 0 6px 16px rgba(119, 141, 169, 0.28);
+    }
+
+    .btn.active span:last-child {
+      background: var(--abyss);
+      color: var(--parchment);
+      border-color: var(--abyss);
+    }
+
+    .btn.primary {
+      background: linear-gradient(180deg, var(--steel) 0%, var(--slate) 100%);
+      border: 1.5px solid rgba(224, 225, 221, 0.45);
+      color: var(--ink-dark);
+      justify-content: center;
+      font-weight: 700;
+      letter-spacing: 0.2px;
+    }
+
+    .btn.primary:hover:not(:disabled) {
+      background: linear-gradient(180deg, #8da2bd 0%, var(--steel) 100%);
+      box-shadow: 0 8px 20px rgba(119, 141, 169, 0.32);
+    }
+
+    .badge {
+      padding: 5px 12px;
+      border-radius: 8px;
+      font-size: 0.75rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      transition: all 0.25s ease;
+    }
+
+    .low { background: rgba(119, 141, 169, 0.25); color: var(--parchment); border: 1px solid var(--steel); }
+    .medium { background: rgba(65, 90, 119, 0.55); color: var(--parchment); border: 1px solid var(--steel); }
+    .high { background: var(--slate); color: var(--parchment); border: 1px solid var(--parchment); }
+    .critical {
+      background: var(--critical);
+      color: var(--parchment);
+      border: 1px solid var(--critical-soft);
+      animation: pulseDanger 1.7s infinite;
+    }
+
+    .score-bar {
+      height: 10px;
+      background: var(--abyss);
+      border-radius: 99px;
+      overflow: hidden;
+      padding: 1px;
+      border: 1px solid rgba(119, 141, 169, 0.25);
+    }
+
+    .score-fill {
+      height: 100%;
+      border-radius: 99px;
+      background: linear-gradient(90deg, var(--steel), var(--parchment), var(--critical));
+      transition: width 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .tags { display: flex; flex-wrap: wrap; gap: 6px; }
+
+    .tag {
+      background: var(--slate);
+      color: var(--parchment);
+      border: 1px solid var(--steel);
+      padding: 5px 11px;
+      border-radius: 999px;
+      font-size: 0.79rem;
+      font-weight: 600;
+      animation: slideInUp 0.28s ease both;
+      transition: background 0.35s ease, border-color 0.35s ease;
+    }
+
+    .box {
+      background: rgba(13, 27, 42, 0.68);
+      border: 1px solid rgba(119, 141, 169, 0.24);
+      border-radius: 11px;
+      padding: 12px 14px;
+      font-size: 0.87rem;
+      color: var(--parchment);
+      line-height: 1.52;
+      transition: border-color 0.25s ease, background 0.35s ease, color 0.35s ease;
+    }
+
+    .feed {
+      flex: 1;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      max-height: 240px;
+    }
+
+    .alert-item {
+      background: rgba(65, 90, 119, 0.26);
+      border: 1px solid rgba(119, 141, 169, 0.28);
+      border-left: 4px solid var(--steel);
+      padding: 10px 13px;
+      border-radius: 10px;
+      font-size: 0.85rem;
+      color: var(--parchment);
+      line-height: 1.45;
+      animation: slideInUp 0.32s cubic-bezier(0.22, 1, 0.36, 1) both;
+      transition: background 0.35s ease, border-color 0.35s ease;
+    }
+
+    .alert-item small {
+      display: block;
+      color: var(--steel);
+      font-weight: 700;
+      margin-bottom: 4px;
+      font-size: 0.72rem;
+    }
+
+    .chat-box {
+      flex: 1;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 220px;
+      padding-right: 4px;
+    }
+
+    .msg {
+      padding: 9px 13px;
+      border-radius: 12px;
+      font-size: 0.86rem;
+      line-height: 1.45;
+      max-width: 90%;
+      animation: slideInUp 0.25s ease both;
+    }
+
+    .msg.user {
+      background: var(--steel);
+      color: var(--ink-dark);
+      font-weight: 600;
+      align-self: flex-end;
+    }
+
+    .msg.bot {
+      background: rgba(13, 27, 42, 0.72);
+      color: var(--parchment);
+      border: 1px solid rgba(119, 141, 169, 0.26);
+      align-self: flex-start;
+    }
+
+    .chat-form { display: flex; gap: 8px; }
+
+    input[type="text"] {
+      flex: 1;
+      background: rgba(13, 27, 42, 0.75);
+      border: 1.5px solid rgba(119, 141, 169, 0.35);
+      border-radius: 11px;
+      padding: 10px 13px;
+      color: var(--parchment);
+      font-size: 0.88rem;
+      outline: none;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
+    }
+
+    input[type="text"]:focus {
+      background: rgba(13, 27, 42, 0.96);
+      border-color: var(--steel);
+      box-shadow: 0 0 0 3px rgba(119, 141, 169, 0.22);
+    }
+
+    .loader {
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--parchment);
+      display: none;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <span style="font-size:1.1rem; font-weight:700; letter-spacing:1px;">x</span>
+    </div>
+    <div style="display:flex; align-items:center; gap:12px;">
+      <span id="loader" class="loader">Analiz sürüyor...</span>
+    </div>
+  </header>
+
+  <main class="grid">
+    <section class="card">
+      <div class="card-title">Sensör & Senaryo Ayarları</div>
+
+      <div>
+        <div style="display:flex; justify-content:space-between; font-size:0.8rem; font-weight:700; margin-bottom:5px;">
+          <span>Bölge / Saha</span>
+        </div>
+        <input id="inpZone" type="text" value="Kadıköy Merkez" style="width:100%;" />
+      </div>
+
+      <div>
+        <div style="display:flex; justify-content:space-between; font-size:0.8rem; font-weight:700; margin-bottom:5px;">
+          <span>Deprem Büyüklüğü (Mw)</span>
+          <span id="lblMagVal">4.2</span>
+        </div>
+        <input
+          id="rngMag"
+          type="range"
+          min="0.0"
+          max="9.0"
+          step="0.1"
+          value="4.2"
+          style="width:100%; accent-color: var(--steel);"
+          oninput="document.getElementById('lblMagVal').textContent = parseFloat(this.value).toFixed(1)"
+        />
+      </div>
+
+      <div>
+        <div style="display:flex; justify-content:space-between; font-size:0.8rem; font-weight:700; margin-bottom:5px;">
+          <span>Doğalgaz Basınç Düşüşü (%)</span>
+          <span id="lblGasVal">0.0%</span>
+        </div>
+        <input
+          id="rngGas"
+          type="range"
+          min="0"
+          max="100"
+          step="0.5"
+          value="0"
+          style="width:100%; accent-color: var(--steel);"
+          oninput="document.getElementById('lblGasVal').textContent = parseFloat(this.value).toFixed(1) + '%'"
+        />
+      </div>
+
+      <button id="btnPower" class="btn" onclick="togglePower()">
+        <span>Trafo / Elektrik Kesintisi</span><span id="lblPower">KAPALI</span>
+      </button>
+
+      <button id="btnStruct" class="btn" onclick="toggleStruct()">
+        <span>Yapısal Hasar Sensörü</span><span id="lblStruct">KAPALI</span>
+      </button>
+
+      <button class="btn primary" onclick="applyCustomValues()">Ayarları Uygula & AI'a Bildir</button>
+
+      <div style="display:flex; gap:8px;">
+        <button class="btn" style="padding:9px 11px; font-size:0.8rem;" onclick="triggerPreset('Hafif Sarsıntı (4.2)', 4.2, 0, false, false, ['Hafif sarsıntı hissedildi'])">
+          <span>4.2 Düşük</span>
+        </button>
+        <button class="btn" style="padding:9px 11px; font-size:0.8rem;" onclick="triggerPreset('Büyük Deprem (6.8)', 6.8, 30, true, true, ['Şiddetli sarsıntı ve hasar ihbarı'])">
+          <span>6.8 Kritik</span>
+        </button>
+      </div>
+
+      <div>
+        <div class="card-title" style="margin-bottom:5px;">Yeni Saha İhbarı Ekle</div>
+        <div style="display:flex; gap:6px;">
+          <input id="inpReport" type="text" placeholder="Örn: Sokakta gaz kokusu var" />
+          <button class="btn primary" style="width:auto; padding:0 12px;" onclick="addCitizenReport()">Ekle</button>
+        </div>
+      </div>
+
+      <div class="card-title" style="margin-top:4px;">Anlık Telemetri</div>
+      <div id="telemetryBox" class="box" style="font-family: monospace; font-size: 0.76rem;"></div>
+    </section>
+
+    <section id="reportCard" class="card">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <div class="card-title">Aktif Kriz Analiz Raporu</div>
+        <span id="threatBadge" class="badge low">LOW</span>
+      </div>
+
+      <h2 id="incidentTitle" style="font-size:1.15rem;">Yükleniyor...</h2>
+
+      <div>
+        <div style="display:flex; justify-content:space-between; font-size:0.82rem; font-weight:600; margin-bottom:6px;">
+          <span>Öncelik Skoru</span>
+          <span id="scoreText">0 / 100</span>
+        </div>
+        <div class="score-bar"><div id="scoreFill" class="score-fill" style="width:0%"></div></div>
+      </div>
+
+      <div>
+        <div class="card-title" style="margin-bottom:6px;">Tespit Edilen Riskler</div>
+        <div id="hazardsList" class="tags"></div>
+      </div>
+
+      <div>
+        <div class="card-title" style="margin-bottom:6px;">Sinyal Korelasyonu</div>
+        <div id="correlationText" class="box"></div>
+      </div>
+
+      <div>
+        <div class="card-title" style="margin-bottom:6px;">Aksiyon Planı</div>
+        <div id="actionPlan" class="box"></div>
+      </div>
+
+      <div>
+        <div class="card-title" style="margin-bottom:6px;">Vatandaş Duyurusu</div>
+        <div id="publicAdvisory" class="box"></div>
+      </div>
+    </section>
+
+    <div class="right-col">
+      <section class="card">
+        <div class="card-title">AI Canlı Değişim Bildirimleri</div>
+        <div id="alertFeed" class="feed">
+          <div class="alert-item"><small>SİSTEM</small>Sensör ayarlarını değiştirdiğinde AI analizi buraya düşer.</div>
+        </div>
+      </section>
+
+      <section id="chatCard" class="card">
+        <span class="chat-fill-bar"></span>
+        <div class="card-title">Operatör Hızlı Sohbet</div>
+        <div id="chatBox" class="chat-box"></div>
+        <form class="chat-form" onsubmit="sendChat(event)">
+          <input id="chatInput" type="text" placeholder="Örn: kanka ilk gazcıları mı yollayalım?" />
+          <button type="submit" class="btn primary" style="width:auto; padding:0 18px;">Gönder</button>
+        </form>
+      </section>
+    </div>
+  </main>
+
+  <script>
+    const state = {
+      input: {
+        district_zone: "Kadıköy Merkez",
+        magnetude_estimate: 4.2,
+        citizen_report: ["Hafif sarsıntı hissedildi"],
+        telemetry: {
+          gas_pressure_drop_pct: 0.0,
+          power_outage: false,
+          structural_damage: false,
+          raw_notes: null
+        }
+      },
+      report: null,
+      history: []
+    };
+
+    function setLoading(on) {
+      document.getElementById("loader").style.display = on ? "inline" : "none";
+      document.getElementById("chatCard").classList.toggle("loading", on);
+      document.querySelectorAll("button").forEach(b => b.disabled = on);
+    }
+
+    function flashReportCard() {
+      const card = document.getElementById("reportCard");
+      card.classList.remove("flash");
+      void card.offsetWidth;
+      card.classList.add("flash");
+    }
+
+    function syncInputsFromState() {
+      const mag = Number(state.input.magnetude_estimate ?? 0);
+      const gas = Number(state.input.telemetry.gas_pressure_drop_pct ?? 0);
+
+      document.getElementById("inpZone").value = state.input.district_zone || "";
+      document.getElementById("rngMag").value = mag;
+      document.getElementById("lblMagVal").textContent = mag.toFixed(1);
+
+      document.getElementById("rngGas").value = gas;
+      document.getElementById("lblGasVal").textContent = gas.toFixed(1) + "%";
+    }
+
+    function applyEmergencyTheme(lvl) {
+      document.body.classList.toggle("emergency-theme", lvl === "critical");
+    }
+
+    function renderState() {
+      const t = state.input.telemetry;
+
+      document.getElementById("btnPower").classList.toggle("active", t.power_outage);
+      document.getElementById("lblPower").textContent = t.power_outage ? "KESİK" : "KAPALI";
+
+      document.getElementById("btnStruct").classList.toggle("active", t.structural_damage);
+      document.getElementById("lblStruct").textContent = t.structural_damage ? "HASAR VAR" : "KAPALI";
+
+      document.getElementById("telemetryBox").textContent = JSON.stringify(state.input, null, 2);
+      syncInputsFromState();
+
+      if (!state.report) return;
+      const r = state.report;
+      const lvl = (r.threat_level || "low").toLowerCase();
+
+      applyEmergencyTheme(lvl);
+
+      const badge = document.getElementById("threatBadge");
+      badge.textContent = r.threat_level;
+      badge.className = "badge " + lvl;
+
+      const reportCard = document.getElementById("reportCard");
+      reportCard.classList.toggle("critical-glow", lvl === "critical");
+
+      document.getElementById("incidentTitle").textContent = r.incident_title;
+      document.getElementById("scoreText").textContent = `${r.priority_score} / 100`;
+      document.getElementById("scoreFill").style.width = `${r.priority_score}%`;
+
+      const hazardsEl = document.getElementById("hazardsList");
+      hazardsEl.innerHTML = (r.primary_hazards || []).map(h => `<span class="tag">${h}</span>`).join("");
+
+      document.getElementById("correlationText").textContent = r.signal_correlation;
+      document.getElementById("actionPlan").textContent = r.action_plan;
+      document.getElementById("publicAdvisory").textContent = r.public_advisory;
+    }
+
+    function applyCustomValues() {
+      const next = structuredClone(state.input);
+      const zoneVal = document.getElementById("inpZone").value.trim();
+      const magVal = parseFloat(document.getElementById("rngMag").value);
+      const gasVal = parseFloat(document.getElementById("rngGas").value);
+
+      if (zoneVal) next.district_zone = zoneVal;
+      if (!Number.isNaN(magVal)) next.magnetude_estimate = magVal;
+      if (!Number.isNaN(gasVal)) next.telemetry.gas_pressure_drop_pct = gasVal;
+
+      applyChange(
+        `Manuel Güncelleme (${next.district_zone} | Mw ${next.magnetude_estimate} | Gaz %${next.telemetry.gas_pressure_drop_pct})`,
+        next,
+        true
+      );
+    }
+
+    function addCitizenReport() {
+      const el = document.getElementById("inpReport");
+      const txt = el.value.trim();
+      if (!txt) return;
+      el.value = "";
+
+      const next = structuredClone(state.input);
+      next.citizen_report = [...(next.citizen_report || []), txt];
+      applyChange(`Yeni İhbar: "${txt}"`, next, true);
+    }
+
+    function pushAlert(title, text) {
+      const feed = document.getElementById("alertFeed");
+      const time = new Date().toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+      const div = document.createElement("div");
+      div.className = "alert-item";
+      div.innerHTML = `<small>${time} — ${title}</small>${text}`;
+      feed.prepend(div);
+    }
+
+    async function applyChange(label, nextInput, refreshReport = false) {
+      const oldInput = structuredClone(state.input);
+      state.input = nextInput;
+      renderState();
+      setLoading(true);
+      try {
+        const res = await fetch("/api/simulate-change", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            label,
+            old_input: oldInput,
+            new_input: nextInput,
+            refresh_report: refreshReport,
+            current_report: state.report,
+            history: state.history
+          })
+        });
+        const data = await res.json();
+        state.report = data.report;
+        state.history = data.updated_history || state.history;
+        pushAlert(label, data.alert);
+        renderState();
+        flashReportCard();
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    function triggerPreset(label, mag, gas, power, struct, reports) {
+      const next = structuredClone(state.input);
+      next.magnetude_estimate = mag;
+      next.telemetry.gas_pressure_drop_pct = gas;
+      next.telemetry.power_outage = power;
+      next.telemetry.structural_damage = struct;
+      next.citizen_report = reports;
+      applyChange(label, next, true);
+    }
+
+    function togglePower() {
+      const next = structuredClone(state.input);
+      next.telemetry.power_outage = !next.telemetry.power_outage;
+      if (next.telemetry.power_outage) next.citizen_report.push("Ana caddede elektrik kesintisi");
+      applyChange(next.telemetry.power_outage ? "Elektrik Kesintisi Tetiklendi" : "Elektrik Şebekesi Geri Geldi", next, true);
+    }
+
+    function toggleStruct() {
+      const next = structuredClone(state.input);
+      next.telemetry.structural_damage = !next.telemetry.structural_damage;
+      if (next.telemetry.structural_damage) next.citizen_report.push("Binada yapısal çatlak bildirildi");
+      applyChange(next.telemetry.structural_damage ? "Yapısal Hasar Algılandı" : "Yapısal Hasar Kaydı Temizlendi", next, true);
+    }
+
+    async function sendChat(e) {
+      e.preventDefault();
+      const inputEl = document.getElementById("chatInput");
+      const msg = inputEl.value.trim();
+      if (!msg || !state.report) return;
+      inputEl.value = "";
+
+      const chatBox = document.getElementById("chatBox");
+      chatBox.innerHTML += `<div class="msg user">${msg}</div>`;
+      chatBox.scrollTop = chatBox.scrollHeight;
+
+      setLoading(true);
+      try {
+        const res = await fetch("/api/chat", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            session_id: "web-command",
+            user_message: msg,
+            report: state.report,
+            history: state.history
+          })
+        });
+        const data = await res.json();
+        state.history = data.updated_history || state.history;
+        chatBox.innerHTML += `<div class="msg bot">${data.reply}</div>`;
+        chatBox.scrollTop = chatBox.scrollHeight;
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    async function initDashboard() {
+      setLoading(true);
+      try {
+        const res = await fetch("/api/analyse", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(state.input)
+        });
+        const data = await res.json();
+        state.report = data.report;
+        renderState();
+        flashReportCard();
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    initDashboard();
+  </script>
+</body>
+</html>
