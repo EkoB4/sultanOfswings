@@ -2,7 +2,7 @@ from enum import Enum
 from pydantic import BaseModel, Field
 
 
-class theratLevel(str, Enum):  # kriz anindaki tehlike seviyeleri
+class TheratLevel(str, Enum):  # kriz anindaki tehlike seviyeleri
     LOW = "low"
     MEDIUM = "medium"
     HIGH = "high"
@@ -66,17 +66,17 @@ class ActionSteps(BaseModel):
         min_length = 3,
         description = "gorevlendirlecek ekibin yapacagi net isler",
     )
-    urgency_level: theratLevel = Field(
+    urgency_level: TheratLevel = Field(
         ...,
         description = "gorevin aciliyeti",
     )
 
 
-class crysisAnalysisReport(BaseModel):
+class CrisisAnalysisReport(BaseModel):
     # ai in olusturmasi gereken analiz raporu
     incident_title: str = Field(..., min_length=3, description="olayin kisa basligi")
     affected_zone: str = Field(..., min_length=2, description="analiz edilen bolge")
-    threat_level: theratLevel = Field(..., description="genel tehlike seviyesi")
+    threat_level: TheratLevel = Field(..., description="genel tehlike seviyesi")
     priority_score: int = Field(
         ..., ge=1, le=100, description="1 ile 100 arasinda aciliyet puani"
     )
@@ -109,7 +109,7 @@ class CrisisTurnRequests(BaseModel):
     user_message: str = Field(
         ..., min_length=1, description="operatorun yeni sorusu ve notu"
     )
-    report: crysisAnalysisReport = Field(..., description="kullanilacak kriz raporu")
+    report: CrisisAnalysisReport = Field(..., description="kullanilacak kriz raporu")
     history: list[dict[str, str]] = Field(
          default_factory=list, description="onceki mesaj gecmisi"
     )
