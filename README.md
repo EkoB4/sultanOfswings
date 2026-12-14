@@ -1,0 +1,2 @@
+# sultanOfswings
+ERZINCAN HACKATON'26 AI PROJECT
